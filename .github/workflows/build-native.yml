@@ -2,7 +2,6 @@ name: Build and Push Native Image
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch: # 允许手动触发
 
 env:
   IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/springboot4-graalvm # Docker Hub 仓库/镜像名，请按需修改
