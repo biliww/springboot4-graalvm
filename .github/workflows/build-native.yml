@@ -7,7 +7,7 @@ on:
 env:
   IMAGE_REPO: biliw/springboot4-graalvm # 基础镜像路径（可能含大写，先标准化）
   IMAGE_TAG: 1.0.0 # 使用提交哈希作为不可变标签
-  JAVA_VERSION: '21' # GraalVM JDK 版本
+  JAVA_VERSION: '25' # GraalVM JDK 版本
 
 permissions:
   contents: read
@@ -41,6 +41,8 @@ jobs:
           echo "IMAGE_NAME=${IMAGE_NAME_NORMALIZED}" >> "$GITHUB_ENV"
 
       - name: Build native image with Spring Boot # 构建 OCI 镜像 (GraalVM native)
+        env:
+          BP_JVM_VERSION: 25 # Spring Boot 4 需要 NIK/GraalVM 25+，避免 buildpack 报版本过低
         run: ./mvnw -Pnative spring-boot:build-image -DskipTests -Dspring-boot.build-image.imageName=${IMAGE_NAME}:${IMAGE_TAG}
 
       - name: Tag image as latest # 额外打 latest 标签
