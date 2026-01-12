@@ -1,0 +1,36 @@
+# 1. 构建阶段：使用支持 GraalVM 的基础镜像
+FROM ghcr.io/graalvm/native-image-community:25 AS build
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制 Maven 包装器和配置
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+
+# 赋予 mvnw 执行权限
+RUN chmod +x ./mvnw
+
+# 下载依赖 (为了利用缓存，先不复制源码)
+RUN ./mvnw dependency:go-offline
+
+# 复制源码
+COPY src src
+
+# 执行 Native Image 构建
+# 注意：这里我们使用 native:compile-no-fork 来避免生成中间 Docker 镜像，只生成二进制
+RUN ./mvnw -Pnative native:compile-no-fork
+
+# 2. 运行阶段：创建一个极小的运行镜像
+FROM alpine:latest
+
+# 暴露端口
+EXPOSE 7860
+
+# 从构建阶段复制生成的二进制文件
+# 注意：默认生成的二进制文件名通常是 artifactId
+COPY --from=build /app/target/springboot4-graalvm /app/runner
+
+# 启动
+ENTRYPOINT ["/app/runner"]

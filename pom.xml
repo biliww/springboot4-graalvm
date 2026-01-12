@@ -9,10 +9,10 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.ideaflow.graalvm</groupId>
-    <artifactId>springboot4-GraalVM</artifactId>
+    <artifactId>springboot4-graalvm</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>springboot4-GraalVM</name>
-    <description>springboot4-GraalVM</description>
+    <name>springboot4-graalvm</name>
+    <description>springboot4-graalvm</description>
     <url/>
     <licenses>
         <license/>
