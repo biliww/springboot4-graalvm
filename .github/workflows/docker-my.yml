@@ -6,9 +6,9 @@ name: Build and Push Docker Image
 # 触发条件：当代码推送到 main 分支或创建针对 main 分支的 PR 时
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main-xx" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main-xx" ]
 
 # 环境变量配置
 env:
