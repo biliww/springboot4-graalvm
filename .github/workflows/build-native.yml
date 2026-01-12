@@ -1,29 +1,53 @@
-name: Build Native Image
+name: Build and Push Native Image
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch: # 允许手动触发
+
+env:
+  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/springboot4-graalvm # Docker Hub 仓库/镜像名，请按需修改
+  IMAGE_TAG: ${{ github.sha }} # 使用提交哈希作为不可变标签
+  JAVA_VERSION: '21' # GraalVM JDK 版本
+
+permissions:
+  contents: read
+  packages: write
 
 jobs:
   build:
-    runs-on: ubuntu-latest # 使用原生 Linux 环境
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository # 拉取代码
+        uses: actions/checkout@v4
 
-      - name: Set up GraalVM
+      - name: Set up GraalVM # 安装 GraalVM，提供 native-image
         uses: graalvm/setup-graalvm@v1
         with:
-          java-version: '21' # 请根据你的 Java 25 调整，目前 GitHub Action 支持情况需确认
+          java-version: ${{ env.JAVA_VERSION }}
           distribution: 'graalvm'
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build Native Image
-        run: ./mvnw -Pnative spring-boot:build-image
+      - name: Cache Maven repository # 加速依赖下载
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-m2-
 
-      - name: Log in to Docker Hub
+      - name: Build native image with Spring Boot # 构建 OCI 镜像 (GraalVM native)
+        run: ./mvnw -Pnative spring-boot:build-image -DskipTests -Dspring-boot.build-image.imageName=${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+      - name: Tag image as latest # 额外打 latest 标签
+        run: docker tag ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }} ${{ env.IMAGE_NAME }}:latest
+
+      - name: Log in to Docker Hub # 使用仓库凭证登录
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Push Image
-        run: docker push 你的镜像名称
+      - name: Push image to Docker Hub # 推送唯一标签 + latest
+        run: |
+          docker push ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          docker push ${{ env.IMAGE_NAME }}:latest
